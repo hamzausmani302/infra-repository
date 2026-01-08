@@ -1,0 +1,22 @@
+global:
+  activeColor: "blue"
+  ingressAnnotations: {}
+    
+inference-service:
+  env:
+    RABBITMQ_HOST: rabbitmq
+  trafficMode: virtualservice
+  
+frontend-service:
+  authServiceUrl: "http://localhost.localdomain/auth-service"
+  catalogServiceUrl: "http://localhost.localdomain/catalog-service"
+  trafficMode: virtualservice
+  
+catalog-service:
+  trafficMode: virtualservice
+
+  
+auth-service:
+  trafficMode: virtualservice
+  image:
+    tag: 1.1.3

@@ -1,0 +1,58 @@
+networks:
+  devops-network:
+
+services:
+  frontend-service:
+    image: frontend-service:1.0.0
+    networks:
+      - devops-network
+    ports:
+      - 8080:80
+
+  catalog-service:
+    image: catalog-service:1.0.0
+    ports:
+      - 8000:8000
+    networks:
+      - devops-network
+    environment:
+      RABBITMQ_HOST: rabbitmq
+      RABBITMQ_PORT: 5672
+      RABBITMQ_TOPIC: "orders"
+      AUTH_SERVICE_URL: "http://auth-service:8081"
+    depends_on:
+      - rabbitmq
+
+  auth-service:
+    image: auth-service:1.0.0
+    ports:
+      - 8081:8081
+    networks:
+      - devops-network
+    environment:
+      PORT: 8081
+
+  inference-service:
+    image: inference-service:1.0.0
+    environment:
+      RABBITMQ_HOST: rabbitmq
+      RABBITMQ_PORT: 5672
+      RABBITMQ_TOPIC: "orders"
+    depends_on:
+      - rabbitmq
+    networks:
+      - devops-network
+
+  rabbitmq:
+    image: rabbitmq:management-alpine
+    container_name: rabbitmq
+    ports:
+      - "5672:5672" # AMQP
+      - "15672:15672" # Management UI
+    volumes:
+      - rabbitmq-data:/var/lib/rabbitmq
+    networks:
+      - devops-network
+
+volumes:
+  rabbitmq-data:

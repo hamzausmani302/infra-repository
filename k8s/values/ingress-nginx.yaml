@@ -1,0 +1,5 @@
+namespace: nginx-ingress
+controller:
+  allowSnippetAnnotations: true
+  ingressClassResource:
+    name: nginx

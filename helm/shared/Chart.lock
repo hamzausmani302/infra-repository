@@ -1,0 +1,9 @@
+dependencies:
+- name: misc
+  repository: file://../../../charts-repository/misc
+  version: 0.1.0
+- name: rabbitmq
+  repository: file://../../../charts-repository/rabbitmq
+  version: 1.0.0
+digest: sha256:471cf3b983f6324f0570fc90a9f202499b022b31d73f8f7fff73d7cc911cf180
+generated: "2026-01-01T18:57:26.9175049+04:00"
