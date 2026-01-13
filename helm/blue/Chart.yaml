@@ -7,13 +7,13 @@ appVersion: "1.0.0"
 dependencies:
   - name: frontend-service
     version: 0.x.x
-    repository: file://../../../charts-repository/frontend-service
+    repository: oci://168836624397.dkr.ecr.us-east-1.amazonaws.com/helm
   - name: auth-service
-    version: 0.1.x
-    repository: file://../../../charts-repository/auth-service
+    version: 0.x.x
+    repository: oci://168836624397.dkr.ecr.us-east-1.amazonaws.com/helm
   - name: catalog-service
     version: 0.x.x
-    repository: file://../../../charts-repository/catalog-service
+    repository: oci://168836624397.dkr.ecr.us-east-1.amazonaws.com/helm
   - name: inference-service
     version: 0.x.x
-    repository: file://../../../charts-repository/inference-service
+    repository: oci://168836624397.dkr.ecr.us-east-1.amazonaws.com/helm

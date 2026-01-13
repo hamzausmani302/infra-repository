@@ -1,8 +1,6 @@
 misc:
   trafficMode: "virtualservice" # [ingress, gatewayapi, virtual service[istio specific]]
-
   enableGatewayApi: false
-
   telemetry:
     logging:
       enabled: false
@@ -17,26 +15,22 @@ misc:
       matchString: "/auth-service(/|$)(.*)"
       rewriteString: "/\\2" 
       destination:
-      - service: auth-service-green
-        port: 8081
-        weight: 100
+      # - service: auth-service-green
+      #   port: 8081
+      #   weight: 100
       - service: auth-service-blue
         port: 8081
-        weight: 0
+        weight: 100
 
     - additionalHosts: []
       name: catalog-service-vs
       gateways: [istio-gateway]
       matchString: "/catalog-service(/|$)(.*)"
       rewriteString: "/\\2" 
-      mirrorTraffic:
-        host: catalog-service-blue
+      destination:
+      - service: catalog-service-blue
         port: 8000
         weight: 100
-      destination:
-      - service: catalog-service-green
-        port: 8000
-        weight: 0
 
     - additionalHosts: []
       gateways: [istio-gateway]
@@ -44,12 +38,23 @@ misc:
       matchString: "/ui(/|$)(.*)"
       rewriteString: "/\\2" 
       destination:
-      - service: frontend-service-green
-        port: 80
-        weight: 100
+      # - service: frontend-service-green
+      #   port: 80
+      #   weight: 100
       - service: frontend-service-blue
         port: 80
-        weight: 0
+        weight: 100
+    - additionalHosts: [frontend-service]
+      gateways: [mesh]
+      name: frontend-service-mesh
+      matchString: "/" 
+      destination:
+      # - service: frontend-service-green
+      #   port: 80
+      #   weight: 100
+      - service: frontend-service-blue
+        port: 80
+        weight: 100
 
       
 
