@@ -20,6 +20,5 @@ spec:
       prune: true # Specifies if resources should be pruned during auto-syncing ( false by default ).
       selfHeal: true 
     syncOptions:     # Sync options which modifies sync behavior
-    - ApplyOutOfSyncOnly=true # Only sync out-of-sync resources, rather than applying every object in the application
     - Replace=true # Argo CD will use kubectl replace or kubectl create command to apply changes.
-    
+    - ServerSideApply=true
