@@ -20,7 +20,6 @@ spec:
       prune: true # Specifies if resources should be pruned during auto-syncing ( false by default ).
       selfHeal: true 
     syncOptions:     # Sync options which modifies sync behavior
-    - ServerSideApply=true
     - Replace=true
     - SkipDryRunOnMissingResource=true
   ignoreDifferences:
