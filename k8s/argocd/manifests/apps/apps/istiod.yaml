@@ -24,5 +24,3 @@ spec:
       selfHeal: true
     syncOptions:
       - CreateNamespace=true           # ensure namespace exists
-      - ServerSideApply=true
-      - Replace=true
