@@ -8,11 +8,10 @@ spec:
   source:
     repoURL: https://github.com/hamzausmani302/infra-repository
     targetRevision: main
-    path: k8s/argocd/manifests/apps/apps  
+    path: k8s/gitops/apps/startup/prod/istio
   destination:
     server: https://kubernetes.default.svc
     namespace: argocd
-  
   syncPolicy:
     automated:
       prune: true
