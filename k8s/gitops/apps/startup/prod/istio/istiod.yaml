@@ -25,6 +25,9 @@ spec:
     syncOptions:
     - Replace=true
     - SkipDryRunOnMissingResource=true
+    - ServerSideApply=true
+    - PruneLast=true
+    - PrunePropagationPolicy=foreground
   
   ignoreDifferences:
   - group: admissionregistration.k8s.io
