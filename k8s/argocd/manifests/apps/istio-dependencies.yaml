@@ -8,8 +8,7 @@ spec:
   source:
     repoURL: https://github.com/hamzausmani302/infra-repository
     targetRevision: main
-    path:    # 👈 local path in repo
-
+    path: k8s/argocd/manifests/apps/apps  
   destination:
     server: https://kubernetes.default.svc
     namespace: argocd
