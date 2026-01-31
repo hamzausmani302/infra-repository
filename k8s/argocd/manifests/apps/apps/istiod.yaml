@@ -31,4 +31,6 @@ spec:
     name: istio-validator-istio-system
     jsonPointers:
       - /webhooks/0/failurePolicy
-  
+  - group: apps
+    kind: Deployment
+    name: istiod
