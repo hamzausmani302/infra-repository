@@ -1,0 +1,25 @@
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: istio-base
+  namespace: argocd
+spec:
+  project: gen-project
+  source:
+    chart: base
+    repoURL: https://istio-release.storage.googleapis.com/charts
+    targetRevision: 1.28.3
+    helm:
+      releaseName: istio-base
+  destination:
+    server: "https://kubernetes.default.svc"
+    namespace: istio-system
+  syncPolicy:
+    automated: # automated sync by default retries failed attempts 5 times with following delays between attempts ( 5s, 10s, 20s, 40s, 80s ); retry controlled using `retry` field.
+      enabled: true # Enables automated syncing of the application ( true by default ).
+      prune: true # Specifies if resources should be pruned during auto-syncing ( false by default ).
+      selfHeal: true 
+    syncOptions:     # Sync options which modifies sync behavior
+    - ApplyOutOfSyncOnly=true # Only sync out-of-sync resources, rather than applying every object in the application
+    - Replace=true # Argo CD will use kubectl replace or kubectl create command to apply changes.
+    - ServerSideApply=true
