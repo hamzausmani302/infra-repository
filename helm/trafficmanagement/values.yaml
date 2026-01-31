@@ -44,18 +44,7 @@ misc:
       - service: frontend-service-blue
         port: 80
         weight: 100
-    - additionalHosts: [frontend-service]
-      gateways: [mesh]
-      name: frontend-service-mesh
-      matchString: "/" 
-      destination:
-      # - service: frontend-service-green
-      #   port: 80
-      #   weight: 100
-      - service: frontend-service-blue
-        port: 80
-        weight: 100
-
+   
       
 
 

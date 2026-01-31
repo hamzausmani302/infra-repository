@@ -1,16 +1,14 @@
 apiVersion: argoproj.io/v1alpha1
 kind: Application
 metadata:
-  name: istio-ingressgateway
-  namespace: traffic-management
+  name: traffic-management-app
+  namespace: argocd
 spec:
   project: gen-project
   source:
     repoURL: https://github.com/hamzausmani302/infra-repository
     targetRevision: main
     path: helm/trafficmanagement
-    helm:
-      releaseName: traffic-management
   destination:
     server: https://kubernetes.default.svc
     namespace: default
