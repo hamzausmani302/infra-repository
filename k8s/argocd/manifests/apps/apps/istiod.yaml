@@ -1,16 +1,16 @@
 apiVersion: argoproj.io/v1alpha1
 kind: Application
 metadata:
-  name: istio-base
+  name: istiod
   namespace: argocd
 spec:
   project: gen-project
   source:
-    chart: base
+    chart: istiod
     repoURL: https://istio-release.storage.googleapis.com/charts
     targetRevision: 1.24.3
     helm:
-      releaseName: istio-base
+      releaseName: istiod
   destination:
     server: "https://kubernetes.default.svc"
     namespace: istio-system
@@ -22,4 +22,4 @@ spec:
     syncOptions:     # Sync options which modifies sync behavior
     - ApplyOutOfSyncOnly=true # Only sync out-of-sync resources, rather than applying every object in the application
     - Replace=true # Argo CD will use kubectl replace or kubectl create command to apply changes.
-    - ServerSideApply=true
+    
