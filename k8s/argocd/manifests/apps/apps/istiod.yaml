@@ -3,6 +3,9 @@ kind: Application
 metadata:
   name: istiod
   namespace: argocd
+  annotations:
+    # Allow Argo to retry even if last sync failed
+    argocd.argoproj.io/sync-options: SkipDryRunOnMissingResource=true
 spec:
   project: gen-project
   source:
@@ -15,10 +18,11 @@ spec:
     server: "https://kubernetes.default.svc"
     namespace: istio-system
   syncPolicy:
-    automated: # automated sync by default retries failed attempts 5 times with following delays between attempts ( 5s, 10s, 20s, 40s, 80s ); retry controlled using `retry` field.
-      enabled: true # Enables automated syncing of the application ( true by default ).
-      prune: true # Specifies if resources should be pruned during auto-syncing ( false by default ).
-      selfHeal: true 
-    syncOptions:     # Sync options which modifies sync behavior
-    - Replace=true # Argo CD will use kubectl replace or kubectl create command to apply changes.
-    - ServerSideApply=true
+    automated:
+      enabled: true
+      prune: true
+      selfHeal: true
+    syncOptions:
+      - CreateNamespace=true           # ensure namespace exists
+      - ServerSideApply=true
+      - Replace=true
