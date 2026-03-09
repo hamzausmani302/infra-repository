@@ -1,22 +1,24 @@
 global:
+  imagePullSecrets:
+    - name:  docker-secret
   activeColor: "blue"
   ingressAnnotations: {}
     
 inference-service:
   env:
     RABBITMQ_HOST: rabbitmq
-  trafficMode: virtualservice
+  trafficMode: gatewayapi
   
 frontend-service:
   authServiceUrl: "http://localhost.localdomain/auth-service"
   catalogServiceUrl: "http://localhost.localdomain/catalog-service"
-  trafficMode: virtualservice
+  trafficMode: gatewayapi
   
 catalog-service:
-  trafficMode: virtualservice
+  trafficMode: gatewayapi
 
   
 auth-service:
-  trafficMode: virtualservice
+  trafficMode: gatewayapi
   image:
     tag: 1.1.3
