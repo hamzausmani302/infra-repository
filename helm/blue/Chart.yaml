@@ -8,12 +8,23 @@ dependencies:
   - name: frontend-service
     version: "^1"
     repository: oci://168836624397.dkr.ecr.us-east-1.amazonaws.com/helm
+    # repository: file://../../../charts-repository/frontend-service
+
   - name: auth-service
     version: "^1"
     repository: oci://168836624397.dkr.ecr.us-east-1.amazonaws.com/helm
+    # repository: file://../../../charts-repository/auth-service
+
   - name: catalog-service
     version: "^1"
     repository: oci://168836624397.dkr.ecr.us-east-1.amazonaws.com/helm
+    # repository: file://../../../charts-repository/auth-service
+
   - name: inference-service
     version: "^1"
     repository: oci://168836624397.dkr.ecr.us-east-1.amazonaws.com/helm
+  - name: misc
+    version: "^0"
+    repository: oci://168836624397.dkr.ecr.us-east-1.amazonaws.com/helm
+    # repository: file://../../../charts-repository/misc
+    
