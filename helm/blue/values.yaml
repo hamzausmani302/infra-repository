@@ -16,14 +16,15 @@ frontend-service:
   image:
     tag: "1.1.3"
   replicaCount: 5
+  rollout:
+    # "blueGreen" or "canary"
+    strategy: "canary"
+
   
 catalog-service:
   trafficMode: gatewayapi
   env:
     AUTH_SERVICE_URL: "http://auth-service-stable:8081" # TODO: improve the current logic
-
-
-
   
 auth-service:
   trafficMode: gatewayapi
