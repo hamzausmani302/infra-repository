@@ -1,6 +1,6 @@
 global:
   imagePullSecrets:
-    - name:  docker-secret
+    - dockerhub-secret
   activeColor: "blue"
   ingressAnnotations: {}
     
@@ -13,12 +13,30 @@ frontend-service:
   authServiceUrl: "http://localhost.localdomain/auth-service"
   catalogServiceUrl: "http://localhost.localdomain/catalog-service"
   trafficMode: gatewayapi
+  image:
+    tag: "1.1.0"
+  replicaCount: 5
   
 catalog-service:
   trafficMode: gatewayapi
+  env:
+    AUTH_SERVICE_URL: "http://auth-service-stable:8081" # TODO: improve the current logic
+
+
 
   
 auth-service:
   trafficMode: gatewayapi
   image:
     tag: 1.1.3
+
+
+misc:
+  gateway:
+    class: istio
+
+  trafficMode: gatewayapi
+        
+  telemetry:
+    logging:
+      enabled: true
