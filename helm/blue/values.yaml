@@ -14,7 +14,7 @@ frontend-service:
   catalogServiceUrl: "http://localhost.localdomain/catalog-service"
   trafficMode: gatewayapi
   image:
-    tag: "1.1.3"
+    tag: "1.1.4"
   replicaCount: 5
   rollout:
     # "blueGreen" or "canary"
