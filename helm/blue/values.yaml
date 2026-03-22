@@ -12,6 +12,7 @@ inference-service:
 frontend-service:
   authServiceUrl: "http://localhost.localdomain/auth-service"
   catalogServiceUrl: "http://localhost.localdomain/catalog-service"
+  versionUrl: "http://localhost.localdomain/ui/.ver"
   trafficMode: gatewayapi
   image:
     tag: "1.1.5"
