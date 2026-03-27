@@ -9,7 +9,7 @@ inference-service:
   trafficMode: virtualservice
   virtualservice:
     gateways:
-      - istio-gateway
+      - istio-system/istio-gateway
   
 frontend-service:
   authServiceUrl: "http://localhost.localdomain/auth-service"
