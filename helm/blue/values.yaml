@@ -24,8 +24,8 @@ frontend-service:
     strategy: "canary"
   virtualservice:
     gateways:
-      - istio-gateway
-
+      - istio-system/istio-gateway
+  
   
 catalog-service:
   trafficMode: virtualservice
@@ -33,16 +33,16 @@ catalog-service:
     AUTH_SERVICE_URL: "http://auth-service-stable:8081" # TODO: improve the current logic
   virtualservice:
     gateways:
-      - istio-gateway
-
+      - istio-system/istio-gateway
+  
 auth-service:
   trafficMode: virtualservice
   image:
     tag: 1.1.3
   virtualservice:
     gateways:
-      - istio-gateway
-
+      - istio-system/istio-gateway
+  
 
 misc:
   gateway:
