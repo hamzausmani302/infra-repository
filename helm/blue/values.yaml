@@ -7,6 +7,9 @@ inference-service:
   env:
     RABBITMQ_HOST: rabbitmq
   trafficMode: virtualservice
+  virtualservice:
+    gateways:
+      - istio-gateway
   
 frontend-service:
   authServiceUrl: "http://localhost.localdomain/auth-service"
@@ -19,17 +22,26 @@ frontend-service:
   rollout:
     # "blueGreen" or "canary"
     strategy: "canary"
+  virtualservice:
+    gateways:
+      - istio-gateway
 
   
 catalog-service:
   trafficMode: virtualservice
   env:
     AUTH_SERVICE_URL: "http://auth-service-stable:8081" # TODO: improve the current logic
-  
+  virtualservice:
+    gateways:
+      - istio-gateway
+
 auth-service:
   trafficMode: virtualservice
   image:
     tag: 1.1.3
+  virtualservice:
+    gateways:
+      - istio-gateway
 
 
 misc:
