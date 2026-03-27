@@ -53,5 +53,6 @@ misc:
   createGateway: true
   
   telemetry:
+    namespace: istio-system
     logging:
       enabled: true
