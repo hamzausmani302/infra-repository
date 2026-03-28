@@ -27,4 +27,7 @@ dependencies:
     version: "^0"
     repository: oci://168836624397.dkr.ecr.us-east-1.amazonaws.com/helm
     # repository: file://../../../charts-repository/misc
+  - name: rabbitmq
+    version: "^1"
+    repository: oci://168836624397.dkr.ecr.us-east-1.amazonaws.com/helm
     
