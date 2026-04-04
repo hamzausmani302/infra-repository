@@ -221,6 +221,9 @@ After this, ArgoCD will automatically sync the cluster to match the state in thi
 
 ---
 
+## Cert Manager Setup
+1. Install Cert manager using helm chart
+
 ## Component Installation Order
 
 Some components have hard dependencies. Bootstrap in this sequence:

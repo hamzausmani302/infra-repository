@@ -8,7 +8,7 @@ spec:
   source:
     repoURL: https://github.com/hamzausmani302/infra-repository
     targetRevision: main
-    path: helm/blue
+    path: prod/helm
   destination:
     server: https://kubernetes.default.svc
     namespace: default
