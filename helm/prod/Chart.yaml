@@ -30,4 +30,6 @@ dependencies:
   - name: rabbitmq
     version: "^1"
     repository: oci://168836624397.dkr.ecr.us-east-1.amazonaws.com/helm
-    
+  - name: networking
+    version: "^0"
+    repository: oci://168836624397.dkr.ecr.us-east-1.amazonaws.com/helm
