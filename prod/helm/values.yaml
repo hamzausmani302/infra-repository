@@ -4,6 +4,9 @@ global:
   ingressAnnotations: {}
     
 inference-service:
+  additionalDomains:
+    - test.id3.ai
+    - localhost.localdomain
   env:
     RABBITMQ_HOST: rabbitmq
   trafficMode: virtualservice
@@ -12,9 +15,12 @@ inference-service:
       - istio-system/istio-gateway
   
 frontend-service:
-  authServiceUrl: "http://localhost.localdomain/auth-service"
-  catalogServiceUrl: "http://localhost.localdomain/catalog-service"
-  versionUrl: "http://localhost.localdomain/ui/.ver"
+  additionalDomains:
+    - test.id3.ai
+    - localhost.localdomain
+  authServiceUrl: "http://test.id3.ai/auth-service"
+  catalogServiceUrl: "http://test.id3.ai/catalog-service"
+  versionUrl: "http://test.id3.ai/ui/.ver"
   trafficMode: virtualservice
   image:
     tag: "1.1.5"
@@ -28,6 +34,9 @@ frontend-service:
   
   
 catalog-service:
+  additionalDomains:
+    - test.id3.ai
+    - localhost.localdomain
   trafficMode: virtualservice
   env:
     AUTH_SERVICE_URL: "http://auth-service-stable:8081" # TODO: improve the current logic
@@ -36,6 +45,9 @@ catalog-service:
       - istio-system/istio-gateway
   
 auth-service:
+  additionalDomains:
+    - test.id3.ai
+    - localhost.localdomain
   trafficMode: virtualservice
   image:
     tag: 1.1.3
@@ -45,13 +57,19 @@ auth-service:
   
 
 misc:
+  additionalDomains:
+    - test.id3.ai
+    - localhost.localdomain
   gateway:
     class: istio
   # for VS
   enableGatewayApi: true
   trafficMode: virtualservice
   createGateway: true
-  
+  tls:
+    enabled: true
+    credentialName: app-tls  # name of the Secret created by cert-manager
+
   telemetry:
     namespace: istio-system
     logging:
