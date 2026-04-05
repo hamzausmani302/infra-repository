@@ -18,9 +18,9 @@ frontend-service:
   additionalDomains:
     - test.devops.com
     - localhost.localdomain
-  authServiceUrl: "http://test.devops.com/auth-service"
-  catalogServiceUrl: "http://test.devops.com/catalog-service"
-  versionUrl: "http://test.devops.com/ui/.ver"
+  authServiceUrl: "https://test.devops.com/auth-service"
+  catalogServiceUrl: "https://test.devops.com/catalog-service"
+  versionUrl: "https://test.devops.com/ui/.ver"
   trafficMode: virtualservice
   image:
     tag: "1.1.5"
@@ -39,7 +39,7 @@ catalog-service:
     - localhost.localdomain
   trafficMode: virtualservice
   env:
-    AUTH_SERVICE_URL: "http://auth-service-stable:8081" # TODO: improve the current logic
+    AUTH_SERVICE_URL: "https://auth-service-stable:8081" # TODO: improve the current logic
   virtualservice:
     gateways:
       - istio-system/istio-gateway
