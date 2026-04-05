@@ -39,7 +39,7 @@ catalog-service:
     - localhost.localdomain
   trafficMode: virtualservice
   env:
-    AUTH_SERVICE_URL: "https://auth-service-stable:8081" # TODO: improve the current logic
+    AUTH_SERVICE_URL: "http://auth-service-stable:8081" # TODO: improve the current logic
   virtualservice:
     gateways:
       - istio-system/istio-gateway
@@ -54,6 +54,22 @@ auth-service:
   virtualservice:
     gateways:
       - istio-system/istio-gateway
+  corsPolicy:
+    enabled: true
+    allowOrigins:
+      - https://test.devops.com
+      - http://localhost.localdomain
+    allowMethods:
+      - GET
+      - POST
+      - PUT
+      - DELETE
+      - OPTIONS
+    allowHeaders:
+      - Authorization
+      - Content-Type
+    allowCredentials: true
+    maxAge: "24h"
   
 
 misc:
