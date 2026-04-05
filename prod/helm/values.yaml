@@ -5,7 +5,7 @@ global:
     
 inference-service:
   additionalDomains:
-    - test.id3.ai
+    - test.devops.com
     - localhost.localdomain
   env:
     RABBITMQ_HOST: rabbitmq
@@ -16,11 +16,11 @@ inference-service:
   
 frontend-service:
   additionalDomains:
-    - test.id3.ai
+    - test.devops.com
     - localhost.localdomain
-  authServiceUrl: "http://test.id3.ai/auth-service"
-  catalogServiceUrl: "http://test.id3.ai/catalog-service"
-  versionUrl: "http://test.id3.ai/ui/.ver"
+  authServiceUrl: "http://test.devops.com/auth-service"
+  catalogServiceUrl: "http://test.devops.com/catalog-service"
+  versionUrl: "http://test.devops.com/ui/.ver"
   trafficMode: virtualservice
   image:
     tag: "1.1.5"
@@ -35,7 +35,7 @@ frontend-service:
   
 catalog-service:
   additionalDomains:
-    - test.id3.ai
+    - test.devops.com
     - localhost.localdomain
   trafficMode: virtualservice
   env:
@@ -46,7 +46,7 @@ catalog-service:
   
 auth-service:
   additionalDomains:
-    - test.id3.ai
+    - test.devops.com
     - localhost.localdomain
   trafficMode: virtualservice
   image:
@@ -58,7 +58,7 @@ auth-service:
 
 misc:
   additionalDomains:
-    - test.id3.ai
+    - test.devops.com
     - localhost.localdomain
   gateway:
     class: istio
