@@ -430,7 +430,6 @@ kubectl rollout restart deployment auth-service -n default
 
 See [TODO.md](./TODO.md) for the full backlog. Key upcoming items:
 
-- [ ] TLS certificates with cert-manager and Let's Encrypt
 - [ ] Istio mTLS enforcement (PeerAuthentication + DestinationRule)
 - [ ] Prometheus + Grafana observability stack
 - [ ] Kiali service topology dashboard
