@@ -1,6 +1,9 @@
 kube-prometheus-stack:
   fullnameOverride: kube-prometheus-stack
   namespaceOverride: monitoring
+  nodeExporter:
+    hostRootFsMount:
+      enabled: false
 
   grafana:
     ingress:
