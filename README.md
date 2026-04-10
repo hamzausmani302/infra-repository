@@ -19,6 +19,7 @@ This repository is the single source of truth for GenStore's production infrastr
 - [GitOps Architecture](#gitops-architecture)
 - [Cluster Bootstrap (First-Time Setup)](#cluster-bootstrap-first-time-setup)
 - [Component Installation Order](#component-installation-order)
+- [TLS / Certificate Management](#tls--certificate-management)
 - [ArgoCD Configuration](#argocd-configuration)
 - [Helm Production Values](#helm-production-values)
 - [Local Development (Docker Compose)](#local-development-docker-compose)
@@ -31,45 +32,30 @@ This repository is the single source of truth for GenStore's production infrastr
 
 ```
 infra-repository/
+├── README.md
+├── TODO.md                             # Project backlog and roadmap
 ├── docker/
-│   └── docker-compose.yml          # Full local development stack
-│
-├── helm/
-│   └── prod/
-│       ├── Chart.yaml              # Production umbrella chart (pulls from ECR OCI)
-│       └── values.yaml             # Production-specific value overrides
-│
-├── k8s/
-│   ├── gitops/
-│   │   ├── apps/
-│   │   │   ├── applications/
-│   │   │   │   └── app.yaml        # Main ArgoCD Application (app-blue)
-│   │   │   └── startup/
-│   │   │       └── prod/
-│   │   │           ├── app-of-app-roots/
-│   │   │           │   └── app-of-app-istio.yaml  # App-of-Apps root for Istio
-│   │   │           └── istio/
-│   │   │               ├── istiod.yaml             # Istio control plane (ArgoCD App)
-│   │   │               ├── istio-crds.yaml         # Istio CRDs (ArgoCD App)
-│   │   │               └── istiod-ingress.yaml     # Istio ingress gateway (ArgoCD App)
-│   │   ├── projects/
-│   │   │   └── project.yaml        # ArgoCD AppProject definition
-│   │   └── repositories/
-│   │       ├── source.yaml         # GitHub repo secret (infra-repository)
-│   │       ├── docker.yaml         # Docker Hub registry secret
-│   │       └── ecr.yaml            # AWS ECR registry secret
-│   │
-│   ├── manifests/                  # Raw K8s manifests (reference / fallback)
-│   │   ├── auth-service/
-│   │   ├── catalog-service/
-│   │   ├── frontend-service/
-│   │   ├── inference-service/
-│   │   └── rabbitmq/
-│   │
-│   └── values/
-│       └── ingress-nginx.yaml      # Nginx Ingress controller values
-│
-└── TODO.md                         # Project backlog and roadmap
+│   └── docker-compose.yml              # Full local development stack
+└── prod/
+    ├── helm/
+    │   └── app/
+    │       ├── Chart.yaml              # Umbrella chart (pulls service charts from ECR OCI)
+    │       └── values.yaml             # Production value overrides (image tags, TLS, etc.)
+    └── k8s/
+        ├── additional-resources/
+        │   ├── clusterissuer.yaml      # cert-manager: selfsigned bootstrapper + local-ca CA + local-ca issuer
+        │   ├── certificate.yaml        # cert-manager: TLS cert for Istio ingress → app-tls Secret
+        │   └── values/
+        │       └── ingress-nginx.yaml  # Nginx Ingress controller Helm values
+        └── gitops/
+            ├── applications/
+            │   └── app.yaml            # Main ArgoCD Application (app-blue)
+            ├── projects/
+            │   └── project.yaml        # ArgoCD AppProject definition
+            └── repositories/
+                ├── source.yaml         # ArgoCD repo secret (GitHub infra-repository)
+                ├── docker.yaml         # ArgoCD registry secret (Docker Hub)
+                └── ecr.yaml            # ArgoCD registry secret (AWS ECR OCI)
 ```
 
 ---
@@ -78,12 +64,12 @@ infra-repository/
 
 ```
   infra-repository (this repo)
-  └── helm/prod/values.yaml  ◄── image tag bumps come here via PR
+  └── prod/helm/app/values.yaml  ◄── image tag bumps come here via PR
            │
            ▼
   ArgoCD (in-cluster)
   ├── Watches: github.com/hamzausmani302/infra-repository (main branch)
-  ├── Path: helm/prod/
+  ├── Path: prod/helm/app/
   └── On change: reconciles cluster state
            │
            ▼
@@ -204,25 +190,53 @@ kubectl label secret ecr-helm-repo \
   -n argocd
 ```
 
-### 5. Apply ArgoCD Project and Applications
+### 5. Install cert-manager
+
+cert-manager automates TLS certificate issuance and renewal. It must be installed before applying the ClusterIssuers and Certificate in the next step.
+
+```bash
+helm repo add jetstack https://charts.jetstack.io
+helm repo update
+
+helm install cert-manager jetstack/cert-manager \
+  --namespace cert-manager \
+  --create-namespace \
+  --version v1.16.0 \
+  --set crds.enabled=true
+
+# Wait for all three cert-manager deployments to be ready
+kubectl wait --for=condition=available \
+  deployment/cert-manager \
+  deployment/cert-manager-cainjector \
+  deployment/cert-manager-webhook \
+  -n cert-manager --timeout=120s
+```
+
+### 6. Apply ClusterIssuers and the Ingress Certificate
+
+```bash
+# Creates: selfsigned ClusterIssuer, local-ca Certificate, local-ca ClusterIssuer
+kubectl apply -f prod/k8s/additional-resources/clusterissuer.yaml
+
+# Creates: ingress-cert Certificate → app-tls Secret in istio-system
+kubectl apply -f prod/k8s/additional-resources/certificate.yaml
+```
+
+See [TLS / Certificate Management](#tls--certificate-management) for a full explanation of the certificate chain.
+
+### 7. Apply ArgoCD Project and Applications
 
 ```bash
 # Create the ArgoCD AppProject
-kubectl apply -f k8s/gitops/projects/project.yaml
-
-# Bootstrap Istio (App-of-Apps)
-kubectl apply -f k8s/gitops/apps/startup/prod/app-of-app-roots/app-of-app-istio.yaml
+kubectl apply -f prod/k8s/gitops/projects/project.yaml
 
 # Deploy the main application
-kubectl apply -f k8s/gitops/apps/applications/app.yaml
+kubectl apply -f prod/k8s/gitops/applications/app.yaml
 ```
 
 After this, ArgoCD will automatically sync the cluster to match the state in this repository.
 
 ---
-
-## Cert Manager Setup
-1. Install Cert manager using helm chart
 
 ## Component Installation Order
 
@@ -236,9 +250,135 @@ Some components have hard dependencies. Bootstrap in this sequence:
 | 4 | Istio CRDs | `istio-system` | ArgoCD (App-of-Apps) |
 | 5 | Istiod (control plane) | `istio-system` | ArgoCD (App-of-Apps) |
 | 6 | Istio Ingress Gateway | `istio-system` | ArgoCD (App-of-Apps) |
-| 7 | GenStore (umbrella chart) | `default` | ArgoCD (`app.yaml`) |
+| 7 | cert-manager | `cert-manager` | `helm install` |
+| 8 | ClusterIssuers + CA Certificate | `cert-manager` / cluster-scoped | `kubectl apply` |
+| 9 | Ingress TLS Certificate | `istio-system` | `kubectl apply` |
+| 10 | GenStore (umbrella chart) | `default` | ArgoCD (`app.yaml`) |
 
-> Istio CRDs must be installed before Istiod. The App-of-Apps ordering in ArgoCD handles this via sync waves if configured.
+> Istio CRDs must be installed before Istiod. cert-manager must be running before applying ClusterIssuers. The ingress certificate (`app-tls` Secret) must exist in `istio-system` before the Istio gateway starts, or it will fail to bind the TLS credential.
+
+---
+
+## TLS / Certificate Management
+
+GenStore uses [cert-manager](https://cert-manager.io/) to automate TLS certificate issuance and renewal. All related manifests live in [prod/k8s/additional-resources/](prod/k8s/additional-resources/).
+
+### Certificate Chain
+
+The setup uses a three-resource bootstrap chain defined in `clusterissuer.yaml`, followed by a leaf certificate in `certificate.yaml`:
+
+```
+[selfsigned ClusterIssuer]          ← bootstrap-only, signs nothing except the CA
+        │
+        ▼ signs
+[local-ca Certificate]              ← self-signed CA (isCA: true), stored as local-ca-tls Secret
+        │                             in the cert-manager namespace
+        ▼ used by
+[local-ca ClusterIssuer]            ← signs all application certificates using the CA above
+        │
+        ▼ signs
+[ingress-cert Certificate]          ← leaf TLS cert for test-domain.com, stored as app-tls Secret
+                                      in the istio-system namespace
+                                              │
+                                              ▼ referenced by
+                                    Istio Gateway (credentialName: app-tls)
+```
+
+### `clusterissuer.yaml` — Three Resources in One File
+
+`prod/k8s/additional-resources/clusterissuer.yaml` contains three YAML documents separated by `---`:
+
+| Resource | Kind | Name | Namespace | Purpose |
+|----------|------|------|-----------|---------|
+| Step 1 | `ClusterIssuer` | `selfsigned` | cluster-scoped | Bootstraps the CA — issues nothing else |
+| Step 2 | `Certificate` | `local-ca` | `cert-manager` | Self-signed CA certificate; `isCA: true`; stored in `local-ca-tls` Secret |
+| Step 3 | `ClusterIssuer` | `local-ca` | cluster-scoped | Cluster-wide issuer that signs all app certs using the CA key in `local-ca-tls` |
+
+Apply order matters — cert-manager processes them top-to-bottom when you apply the file:
+
+```bash
+kubectl apply -f prod/k8s/additional-resources/clusterissuer.yaml
+```
+
+Verify all three are ready:
+
+```bash
+kubectl get clusterissuer
+# NAME          READY   AGE
+# selfsigned    True    …
+# local-ca      True    …
+
+kubectl get certificate -n cert-manager
+# NAME       READY   SECRET         AGE
+# local-ca   True    local-ca-tls   …
+```
+
+### `certificate.yaml` — Ingress TLS Certificate
+
+`prod/k8s/additional-resources/certificate.yaml` requests a leaf certificate for the Istio ingress gateway:
+
+| Field | Value | Notes |
+|-------|-------|-------|
+| Name | `ingress-cert` | CertificateRequest name in `istio-system` |
+| Secret | `app-tls` | TLS Secret consumed by the Istio Gateway |
+| DNS names | `test-domain.com` | Replace with your actual domain |
+| Duration | 90 days (`2160h`) | cert-manager auto-renews |
+| Renew before | 15 days (`360h`) | Renewal triggered 15 days before expiry |
+| Key algorithm | RSA 2048 / PKCS1 | |
+| Issuer | `local-ca` ClusterIssuer | Uses the CA established above |
+
+```bash
+kubectl apply -f prod/k8s/additional-resources/certificate.yaml
+
+# Verify the certificate was issued and the Secret was created
+kubectl get certificate ingress-cert -n istio-system
+# NAME           READY   SECRET    AGE
+# ingress-cert   True    app-tls   …
+
+kubectl get secret app-tls -n istio-system
+```
+
+### How the Helm Chart Consumes the Certificate
+
+`prod/helm/app/values.yaml` wires the `app-tls` Secret into the Istio Gateway via the `credentialName` field:
+
+```yaml
+misc:
+  tls:
+    enabled: true
+    credentialName: app-tls   # must match certificate.yaml → spec.secretName
+```
+
+Istio reads this Secret from the `istio-system` namespace and presents it for TLS termination on all configured domains.
+
+### Trusting the Local CA (Browser / OS)
+
+Because `local-ca` is self-signed, browsers will show a security warning until you install the CA certificate as a trusted root. Export it once and install it:
+
+```bash
+# Export the CA certificate from the cluster
+kubectl get secret local-ca-tls -n cert-manager \
+  -o jsonpath='{.data.tls\.crt}' | base64 -d > local-ca.crt
+```
+
+**macOS:**
+```bash
+sudo security add-trusted-cert -d -r trustRoot \
+  -k /Library/Keychains/System.keychain local-ca.crt
+```
+
+**Linux (Ubuntu / Debian):**
+```bash
+sudo cp local-ca.crt /usr/local/share/ca-certificates/local-ca.crt
+sudo update-ca-certificates
+```
+
+**Windows (PowerShell — run as Administrator):**
+```powershell
+Import-Certificate -FilePath local-ca.crt -CertStoreLocation Cert:\LocalMachine\Root
+```
+
+After trusting the CA, any certificate signed by `local-ca` (including future ones) will show a green padlock in your browser without additional steps.
 
 ---
 
@@ -276,7 +416,7 @@ spec:
   source:
     repoURL: https://github.com/hamzausmani302/infra-repository
     targetRevision: main
-    path: helm/prod
+    path: prod/helm/app
   destination:
     server: https://kubernetes.default.svc
     namespace: default
@@ -299,11 +439,11 @@ spec:
 
 ## Helm Production Values
 
-Production configuration lives in `helm/prod/values.yaml`. Image tags are bumped here to trigger rolling updates via ArgoCD + Argo Rollouts.
+Production configuration lives in `prod/helm/app/values.yaml`. Image tags are bumped here to trigger rolling updates via ArgoCD + Argo Rollouts.
 
 ### Updating an Image Tag (standard release process)
 
-1. Bump the image tag in `helm/prod/values.yaml`:
+1. Bump the image tag in `prod/helm/app/values.yaml`:
    ```yaml
    auth-service:
      image:
@@ -362,11 +502,15 @@ See [app-repository](../app-repository/) for service-specific development instru
 
 ### Required Secrets Summary
 
-| Secret Name | Namespace | Type | Purpose |
-|-------------|-----------|------|---------|
-| `dockerhub-secret` | `default` | `kubernetes.io/dockerconfigjson` | Pull images from Docker Hub |
-| `github-repo` | `argocd` | Opaque (ArgoCD repo) | ArgoCD access to infra-repository |
-| `ecr-helm-repo` | `argocd` | Opaque (ArgoCD repo) | ArgoCD pull of Helm charts from ECR |
+| Secret Name | Namespace | Type | Created by | Purpose |
+|-------------|-----------|------|-----------|---------|
+| `dockerhub-secret` | `default` | `kubernetes.io/dockerconfigjson` | Manual (`kubectl`) | Pull images from Docker Hub |
+| `github-repo` | `argocd` | Opaque (ArgoCD repo) | Manual (`kubectl`) | ArgoCD access to infra-repository |
+| `ecr-helm-repo` | `argocd` | Opaque (ArgoCD repo) | Manual (`kubectl`) | ArgoCD pull of Helm charts from ECR |
+| `local-ca-tls` | `cert-manager` | `kubernetes.io/tls` | cert-manager (automatic) | CA key pair used by the `local-ca` ClusterIssuer to sign leaf certificates |
+| `app-tls` | `istio-system` | `kubernetes.io/tls` | cert-manager (automatic) | TLS certificate for the Istio ingress gateway; referenced by `credentialName: app-tls` |
+
+> `local-ca-tls` and `app-tls` are created and renewed automatically by cert-manager. Do not create or edit them manually.
 
 ### Rotation
 
@@ -411,6 +555,35 @@ kubectl patch secret ecr-helm-repo -n argocd \
   --type='json' \
   -p="[{\"op\": \"replace\", \"path\": \"/data/password\", \"value\": \"$(echo -n $NEW_TOKEN | base64 -w 0)\"}]"
 ```
+
+### Certificate Not Being Issued
+
+If `kubectl get certificate ingress-cert -n istio-system` shows `READY: False`, work through the chain:
+
+```bash
+# 1. Check the Certificate status and events
+kubectl describe certificate ingress-cert -n istio-system
+
+# 2. Check the CertificateRequest (created automatically by cert-manager)
+kubectl get certificaterequest -n istio-system
+kubectl describe certificaterequest -n istio-system <request-name>
+
+# 3. Verify the ClusterIssuers are ready
+kubectl get clusterissuer
+kubectl describe clusterissuer local-ca
+
+# 4. Check cert-manager controller logs
+kubectl logs -n cert-manager -l app=cert-manager --tail=80
+```
+
+**Common causes:**
+
+| Symptom | Cause | Fix |
+|---------|-------|-----|
+| `local-ca` ClusterIssuer `READY: False` | `local-ca-tls` Secret missing | Re-apply `clusterissuer.yaml`; the `local-ca` Certificate must be issued first |
+| `selfsigned` ClusterIssuer missing | Applied only `certificate.yaml` | Apply `clusterissuer.yaml` first |
+| `app-tls` Secret not in `istio-system` | `certificate.yaml` not applied | `kubectl apply -f prod/k8s/additional-resources/certificate.yaml` |
+| Certificate issued but Istio not using it | `credentialName` mismatch | Ensure `values.yaml` has `credentialName: app-tls` and the Secret exists in `istio-system` |
 
 ### Istio Sidecar Not Injecting
 
