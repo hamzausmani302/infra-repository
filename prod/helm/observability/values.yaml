@@ -4,6 +4,37 @@ kube-prometheus-stack:
   nodeExporter:
     hostRootFsMount:
       enabled: false
+  prometheus:
+    additionalServiceMonitors:
+    - name: istio-ingress-metrics
+      additionalLabels:
+        component: ingress-controller
+      selector: 
+        matchLabels:
+          app: istio-ingressgateway  # matches the gateway Service labels
+      namespaceSelector:
+        matchNames:
+        - istio-system
+      endpoints:
+      - port: 15090      # Envoy metrics port (15090)
+        path: /stats/prometheus
+        interval: 30s
+        scrapeTimeout: 10s
+    - name: istid-metrics
+      additionalLabels:
+        component: istiod
+      selector: 
+        matchLabels:
+          app: istiod  # matches the gateway Service labels
+      namespaceSelector:
+        matchNames:
+        - istio-system
+      endpoints:
+      - port: 15014      # Envoy metrics port (15090)
+        path: /metrics
+        interval: 20s
+        scrapeTimeout: 10s      
+    
 
   grafana:
     ingress:
