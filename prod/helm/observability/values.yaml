@@ -6,9 +6,10 @@ kube-prometheus-stack:
       enabled: false
   prometheus:
   # Must be top-level under kube-prometheus-stack — NOT nested under prometheus:
-    additionalPodMonitors:
+    
+    additionalServiceMonitors:
     - name: istio-ingress-metrics
-      labels:
+      additionalLabels:
         component: ingress-controller
         release: monitoring-prod
       selector:
@@ -23,7 +24,6 @@ kube-prometheus-stack:
         interval: 30s
         scrapeTimeout: 10s
 
-    additionalServiceMonitors:
     - name: istiod-metrics
       additionalLabels:
         component: istiod
@@ -35,7 +35,7 @@ kube-prometheus-stack:
         matchNames:
         - istio-system
       endpoints:
-      - port: http-monitoring
+      - targetPort: 15014
         path: /metrics
         interval: 20s
         scrapeTimeout: 10s
