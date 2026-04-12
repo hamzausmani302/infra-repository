@@ -1,5 +1,5 @@
 apiVersion: v2
-name: app-charts
+name: observability
 description: A very basic Helm chart for auth-service
 type: application
 version: 0.1.0

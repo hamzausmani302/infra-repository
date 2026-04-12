@@ -4,19 +4,13 @@ kube-prometheus-stack:
   nodeExporter:
     hostRootFsMount:
       enabled: false
-
   prometheus:
-    prometheusSpec:
-      serviceMonitorSelector:
-        release: prometheus
-
-
   # Must be top-level under kube-prometheus-stack — NOT nested under prometheus:
     additionalPodMonitors:
     - name: istio-ingress-metrics
-      additionalLabels:
+      labels:
         component: ingress-controller
-        release: prometheus
+        release: monitoring-prod
       selector:
         matchLabels:
           app: istio-ingressgateway
@@ -33,7 +27,7 @@ kube-prometheus-stack:
     - name: istiod-metrics
       additionalLabels:
         component: istiod
-        release: prometheus
+        release: monitoring-prod
       selector:
         matchLabels:
           app: istiod
