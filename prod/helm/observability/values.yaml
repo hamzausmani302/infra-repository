@@ -4,13 +4,19 @@ kube-prometheus-stack:
   nodeExporter:
     hostRootFsMount:
       enabled: false
+
   prometheus:
+    prometheusSpec:
+      serviceMonitorSelector:
+        release: prometheus
+
+
+  # Must be top-level under kube-prometheus-stack — NOT nested under prometheus:
     additionalPodMonitors:
     - name: istio-ingress-metrics
       additionalLabels:
         component: ingress-controller
-        release: prometheus     # add this if serviceMonitorSelector requires it
-
+        release: prometheus
       selector:
         matchLabels:
           app: istio-ingressgateway
@@ -27,8 +33,7 @@ kube-prometheus-stack:
     - name: istiod-metrics
       additionalLabels:
         component: istiod
-        release: prometheus     # add this if serviceMonitorSelector requires it
-
+        release: prometheus
       selector:
         matchLabels:
           app: istiod
@@ -36,11 +41,10 @@ kube-prometheus-stack:
         matchNames:
         - istio-system
       endpoints:
-      - port: http-monitoring   # named port on the istiod Service (15014)
+      - port: http-monitoring
         path: /metrics
         interval: 20s
         scrapeTimeout: 10s
-
 
   grafana:
     ingress:
@@ -71,4 +75,3 @@ kube-prometheus-stack:
                   host: kube-prometheus-stack-grafana.monitoring.svc.cluster.local
                   port:
                     number: 80
-
