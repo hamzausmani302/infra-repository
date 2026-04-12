@@ -5,15 +5,12 @@ kube-prometheus-stack:
     hostRootFsMount:
       enabled: false
   prometheus:
-    prometheusSpec:
-      # Allow Prometheus to discover ServiceMonitors in any namespace,
-      # not just those carrying the Helm release labels
-      serviceMonitorSelectorNilUsesHelmValues: false
-
     additionalPodMonitors:
     - name: istio-ingress-metrics
       additionalLabels:
         component: ingress-controller
+        release: prometheus     # add this if serviceMonitorSelector requires it
+
       selector:
         matchLabels:
           app: istio-ingressgateway
@@ -30,6 +27,8 @@ kube-prometheus-stack:
     - name: istiod-metrics
       additionalLabels:
         component: istiod
+        release: prometheus     # add this if serviceMonitorSelector requires it
+
       selector:
         matchLabels:
           app: istiod
