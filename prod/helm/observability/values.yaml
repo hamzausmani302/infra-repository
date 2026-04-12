@@ -5,36 +5,43 @@ kube-prometheus-stack:
     hostRootFsMount:
       enabled: false
   prometheus:
-    additionalServiceMonitors:
+    prometheusSpec:
+      # Allow Prometheus to discover ServiceMonitors in any namespace,
+      # not just those carrying the Helm release labels
+      serviceMonitorSelectorNilUsesHelmValues: false
+
+    additionalPodMonitors:
     - name: istio-ingress-metrics
       additionalLabels:
         component: ingress-controller
-      selector: 
+      selector:
         matchLabels:
-          app: istio-ingressgateway  # matches the gateway Service labels
+          app: istio-ingressgateway
       namespaceSelector:
         matchNames:
         - istio-system
-      endpoints:
-      - port: 15090      # Envoy metrics port (15090)
+      podMetricsEndpoints:
+      - targetPort: 15090
         path: /stats/prometheus
         interval: 30s
         scrapeTimeout: 10s
-    - name: istid-metrics
+
+    additionalServiceMonitors:
+    - name: istiod-metrics
       additionalLabels:
         component: istiod
-      selector: 
+      selector:
         matchLabels:
-          app: istiod  # matches the gateway Service labels
+          app: istiod
       namespaceSelector:
         matchNames:
         - istio-system
       endpoints:
-      - port: 15014      # Envoy metrics port (15090)
+      - port: http-monitoring   # named port on the istiod Service (15014)
         path: /metrics
         interval: 20s
-        scrapeTimeout: 10s      
-    
+        scrapeTimeout: 10s
+
 
   grafana:
     ingress:
