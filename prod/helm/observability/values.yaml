@@ -3,9 +3,8 @@ kube-prometheus-stack:
   namespaceOverride: monitoring
   nodeExporter:
     enabled: false
-    hostRootFsMount:
-      enabled: false
-  
+  windowsMonitoring:
+    enabled: false
   prometheus:
   # Must be top-level under kube-prometheus-stack — NOT nested under prometheus:
     
