@@ -3,6 +3,8 @@ kube-prometheus-stack:
   namespaceOverride: monitoring
   nodeExporter:
     enabled: false
+  prometheus-node-exporter:
+    enabled: false
   windowsMonitoring:
     enabled: false
   prometheus:
