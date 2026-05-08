@@ -1,4 +1,4 @@
-kube-prometheus-stack:
+﻿kube-prometheus-stack:
   fullnameOverride: kube-prometheus-stack
   namespaceOverride: monitoring
 
@@ -21,7 +21,7 @@ kube-prometheus-stack:
       release: monitoring-prod
     selector:
       matchLabels:
-        app.kubernetes.io/name: metrics-server
+        component: metrics-server
     namespaceSelector:
       matchNames:
       - monitoring
@@ -95,3 +95,11 @@ kube-prometheus-stack:
 metrics-server:
   args:
   - --kubelet-insecure-tls=true
+  metrics:
+    enabled: true
+  serviceMonitor:
+    enabled: true
+    additionalLabels:
+      component: metrics-server
+    interval: 1m
+    scrapeTimeout: 10s
