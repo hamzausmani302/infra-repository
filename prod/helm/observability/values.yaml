@@ -72,3 +72,7 @@ kube-prometheus-stack:
                   host: kube-prometheus-stack-grafana.monitoring.svc.cluster.local
                   port:
                     number: 80
+
+metrics-server:
+  args:
+  - --kubelet-insecure-tls=true
