@@ -11,6 +11,22 @@ kube-prometheus-stack:
   # Must be top-level under kube-prometheus-stack — NOT nested under prometheus:
     
     additionalServiceMonitors:
+    - name: metrics-server
+      additionalLabels:
+        component: metrics-server
+        release: monitoring-prod
+      selector:
+        matchLabels:
+          app.kubernetes.io/name: metrics-server
+      namespaceSelector:
+        matchNames:
+        - monitoring
+      podMetricsEndpoints:
+      - targetPort: 8081
+        path: /metrics
+        interval: 30s
+        scrapeTimeout: 10s
+
     - name: istio-ingress-metrics
       additionalLabels:
         component: ingress-controller
