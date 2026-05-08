@@ -22,6 +22,7 @@ kube-prometheus-stack:
     selector:
       matchLabels:
         app.kubernetes.io/name: metrics-server
+        release: monitoring-prod
     namespaceSelector:
       matchNames:
       - monitoring
