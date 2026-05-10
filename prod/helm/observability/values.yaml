@@ -23,6 +23,8 @@
       - job_name: istio-ingress-metrics
         metrics_path: "/stats/prometheus"
         scheme: http
+        scrape_interval: 60s
+        scrape_timeout: 55s
         static_configs:
         - targets:
           - istio-ingressgateway.istio-system.svc.cluster.local:15090
