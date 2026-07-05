@@ -3,3 +3,4 @@ Chart.lock
 template.yaml
 TODO*
 */k8s/gitops/repositories/*
+**.tfvars
