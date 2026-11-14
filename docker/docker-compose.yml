@@ -1,51 +1,74 @@
 networks:
   devops-network:
-
+    external: true
 services:
   frontend-service:
-    image: frontend-service:1.0.0
+    image: hamzausmani021/frontend-service:1.1.5
     networks:
       - devops-network
     ports:
       - 8080:80
-
+    volumes:
+    - ./config/env.js:/var/www/devops-project/env.js
+    post_start:
+      - command: nginx -s reload
+  
   catalog-service:
-    image: catalog-service:1.0.0
+    image: hamzausmani021/catalog-service:1.3.0
     ports:
       - 8000:8000
     networks:
       - devops-network
+    platform: linux/amd64
     environment:
       RABBITMQ_HOST: rabbitmq
       RABBITMQ_PORT: 5672
       RABBITMQ_TOPIC: "orders"
       AUTH_SERVICE_URL: "http://auth-service:8081"
+      OTEL_SERVICE_NAME: "catalog-service"
+      OTEL_EXPORTER_OTLP_ENDPOINT: "http://otel-collector:4317"
+      OTEL_EXPORTER_OTLP_PROTOCOL: grpc
+      OTEL_TRACES_EXPORTER: otlp
     depends_on:
       - rabbitmq
 
   auth-service:
-    image: auth-service:1.0.0
+    image: hamzausmani021/auth-service:1.2.1
     ports:
       - 8081:8081
+    platform: linux/amd64
     networks:
       - devops-network
     environment:
       PORT: 8081
+      FASTAPI_OTEL_AUTO_CONFIGURE: true
+      OTEL_SERVICE_NAME: "auth-service"
+      OTEL_EXPORTER_OTLP_ENDPOINT: "http://otel-collector:4317"
+      OTEL_EXPORTER_OTLP_PROTOCOL: grpc
+      OTEL_TRACES_EXPORTER: otlp
 
   inference-service:
-    image: inference-service:1.0.0
+    image: hamzausmani021/inference-service:1.2.4
     environment:
       RABBITMQ_HOST: rabbitmq
       RABBITMQ_PORT: 5672
       RABBITMQ_TOPIC: "orders"
+      OTEL_SERVICE_NAME: "inference-service"
+      OTEL_EXPORTER_OTLP_ENDPOINT: "http://otel-collector:4317"
+      OTEL_EXPORTER_OTLP_PROTOCOL: grpc
+      OTEL_TRACES_EXPORTER: otlp
+      TELEMETRY__ENDPOINT_URL: "http://otel-collector:4317" 
     depends_on:
       - rabbitmq
+    platform: linux/amd64
     networks:
       - devops-network
 
   rabbitmq:
-    image: rabbitmq:management-alpine
+    image: rabbitmq:3.6.6-management-alpine
     container_name: rabbitmq
+    environment:
+      RABBITMQ_SERVER_ADDITIONAL_ERL_ARGS: "-rabbit deprecated_features [{permit,[transient_nonexcl_queues]}]"
     ports:
       - "5672:5672" # AMQP
       - "15672:15672" # Management UI
@@ -53,6 +76,5 @@ services:
       - rabbitmq-data:/var/lib/rabbitmq
     networks:
       - devops-network
-
 volumes:
   rabbitmq-data:

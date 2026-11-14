@@ -1,0 +1,27 @@
+networks: 
+  devops-network:
+    external: true
+services:
+  otel-collector:
+    image: otel/opentelemetry-collector-contrib:0.159.0
+    command: ["--config=/etc/otelcol-contrib/config.yaml"]
+    networks:
+     - devops-network 
+    volumes:
+      - ./config/otel-collector-config.yaml:/etc/otelcol-contrib/config.yaml
+    ports:
+      - "4317:4317" # OTLP gRPC receiver
+      - "4318:4318" # OTLP HTTP receiver
+  
+  jaeger:
+    image: jaegertracing/all-in-one:latest
+    container_name: jaeger
+    networks:
+     - devops-network 
+    environment:
+      - COLLECTOR_OTLP_ENABLED=true
+    ports:
+      - "16686:16686" # Jaeger Web UI
+      - "4320:4317"   # OTLP gRPC receiver
+      - "4311:4318"   # OTLP HTTP receiver
+      - "9411:9411"   # Zipkin compatible endpoint
