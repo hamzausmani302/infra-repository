@@ -4,11 +4,19 @@ global:
   ingressAnnotations: {}
     
 inference-service:
+  image:
+    tag: "1.3.0"
+  database:
+    enabled: true
+    host: postgres-rw.storage.svc.cluster.local
   additionalDomains:
     - test.devops.com
     - localhost.localdomain
   env:
     RABBITMQ_HOST: rabbitmq
+    # Not "orders": older versions created that queue as non-durable, and RabbitMQ
+    # refuses to change an existing queue. Must be the same in catalog and inference.
+    RABBITMQ_TOPIC: orders-v2
   trafficMode: virtualservice
   virtualservice:
     gateways:
@@ -23,7 +31,7 @@ frontend-service:
   versionUrl: "https://test.devops.com/ui/.ver"
   trafficMode: virtualservice
   image:
-    tag: "1.1.5"
+    tag: "1.2.0"
   replicaCount: 5
   rollout:
     # "blueGreen" or "canary"
@@ -34,12 +42,18 @@ frontend-service:
   
   
 catalog-service:
+  image:
+    tag: "1.4.0"
+  database:
+    enabled: true
+    host: postgres-rw.storage.svc.cluster.local
   additionalDomains:
     - test.devops.com
     - localhost.localdomain
   trafficMode: virtualservice
   env:
     AUTH_SERVICE_URL: "http://auth-service-stable:8081" # TODO: improve the current logic
+    RABBITMQ_TOPIC: orders-v2  # must match inference-service
   virtualservice:
     gateways:
       - istio-system/istio-gateway
@@ -50,7 +64,13 @@ auth-service:
     - localhost.localdomain
   trafficMode: virtualservice
   image:
-    tag: 1.1.3
+    tag: "1.3.0"
+  database:
+    enabled: true
+    host: postgres-rw.storage.svc.cluster.local
+    # Keeps the demo logins working, as before. Their passwords are public: set
+    # this to false (and delete the users) once there are real accounts.
+    seedDemoUsers: true
   virtualservice:
     gateways:
       - istio-system/istio-gateway

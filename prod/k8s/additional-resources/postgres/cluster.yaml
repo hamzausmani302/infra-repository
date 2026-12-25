@@ -1,0 +1,90 @@
+# PostgreSQL for the GenStore services, run by the CloudNativePG operator.
+# The operator and the Secrets must exist first, see "Install PostgreSQL" in the
+# README. Services connect to postgres-rw.storage.svc.cluster.local:5432,
+# which follows the primary.
+apiVersion: postgresql.cnpg.io/v1
+kind: Cluster
+metadata:
+  name: postgres
+  namespace: storage
+spec:
+  # One primary and one replicas, with automatic failover
+  instances: 2
+  imageName: ghcr.io/cloudnative-pg/postgresql:16
+
+  storage:
+    size: 5Gi
+
+  # The services connect without the mesh, see their Helm charts
+  inheritedMetadata:
+    labels:
+      sidecar.istio.io/inject: "false"
+
+  # Each password comes from a kubernetes.io/basic-auth Secret. Changing the
+  # Secret changes the password in the database too.
+  managed:
+    roles:
+      - name: auth_service
+        ensure: present
+        login: true
+        passwordSecret:
+          name: auth-service-db
+      - name: catalog_service
+        ensure: present
+        login: true
+        passwordSecret:
+          name: catalog-service-db
+      - name: inference_service
+        ensure: present
+        login: true
+        passwordSecret:
+          name: inference-service-db
+
+  # Each service may only connect to its own database
+  postgresql:
+    pg_hba:
+      - host auth_db auth_service all scram-sha-256
+      - host all auth_service all reject
+      - host catalog_db catalog_service all scram-sha-256
+      - host all catalog_service all reject
+      - host inference_db inference_service all scram-sha-256
+      - host all inference_service all reject
+---
+apiVersion: postgresql.cnpg.io/v1
+kind: Database
+metadata:
+  name: auth-db
+  namespace: storage
+spec:
+  cluster:
+    name: postgres
+  name: auth_db
+  owner: auth_service
+  # Deleting this resource keeps the data
+  databaseReclaimPolicy: retain
+---
+apiVersion: postgresql.cnpg.io/v1
+kind: Database
+metadata:
+  name: catalog-db
+  namespace: storage
+spec:
+  cluster:
+    name: postgres
+  name: catalog_db
+  owner: catalog_service
+  # Deleting this resource keeps the data
+  databaseReclaimPolicy: retain
+---
+apiVersion: postgresql.cnpg.io/v1
+kind: Database
+metadata:
+  name: inference-db
+  namespace: storage
+spec:
+  cluster:
+    name: postgres
+  name: inference_db
+  owner: inference_service
+  # Deleting this resource keeps the data
+  databaseReclaimPolicy: retain

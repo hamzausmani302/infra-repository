@@ -45,11 +45,14 @@ infra-repository/
         ├── additional-resources/
         │   ├── clusterissuer.yaml      # cert-manager: selfsigned bootstrapper + local-ca CA + local-ca issuer
         │   ├── certificate.yaml        # cert-manager: TLS cert for Istio ingress → app-tls Secret
+        │   ├── postgres/
+        │   │   └── cluster.yaml        # CloudNativePG: PostgreSQL cluster, roles and databases
         │   └── values/
         │       └── ingress-nginx.yaml  # Nginx Ingress controller Helm values
         └── gitops/
             ├── applications/
-            │   └── app.yaml            # Main ArgoCD Application (app-blue)
+            │   ├── app.yaml            # Main ArgoCD Application (app-blue)
+            │   └── postgres.yaml       # CloudNativePG operator and PostgreSQL cluster
             ├── projects/
             │   └── project.yaml        # ArgoCD AppProject definition
             └── repositories/
@@ -84,6 +87,7 @@ infra-repository/
       ├── catalog-service (Deployment + Rollout + stable/preview Services)
       ├── frontend-service (Deployment + Rollout + ConfigMap)
       ├── inference-service (Deployment + Rollout)
+      ├── postgres (CloudNativePG Cluster, separate ArgoCD application)
       └── rabbitmq (Deployment + Service)
 ```
 
@@ -147,6 +151,24 @@ kubectl create secret docker-registry dockerhub-secret \
   --docker-password=<DOCKER_HUB_TOKEN> \
   --docker-email=<EMAIL> \
   --namespace default
+```
+
+**Database passwords:**
+```bash
+kubectl create namespace storage
+
+# Same password in both namespaces: PostgreSQL reads it from "storage", the services from "default"
+for service in auth catalog inference; do
+  password="$(openssl rand -hex 24)"
+  for namespace in storage default; do
+    kubectl create secret generic "${service}-service-db" \
+      --type=kubernetes.io/basic-auth \
+      --from-literal=username="${service}_service" \
+      --from-literal=password="$password" \
+      --namespace "$namespace"
+  done
+  kubectl label secret "${service}-service-db" cnpg.io/reload=true --namespace storage
+done
 ```
 
 **ArgoCD repository access (GitHub):**
@@ -224,13 +246,26 @@ kubectl apply -f prod/k8s/additional-resources/certificate.yaml
 
 See [TLS / Certificate Management](#tls--certificate-management) for a full explanation of the certificate chain.
 
-### 7. Apply ArgoCD Project and Applications
+### 7. Install PostgreSQL
+
+Requires the database password Secrets from step 4. ArgoCD reads the cluster definition from the `main` branch, so it must be pushed first.
 
 ```bash
 # Create the ArgoCD AppProject
 kubectl apply -f prod/k8s/gitops/projects/project.yaml
 
-# Deploy the main application
+# Install the CloudNativePG operator, then the cluster with one database per service
+kubectl apply -f prod/k8s/gitops/applications/postgres.yaml
+
+# Wait until all three databases show APPLIED "true", then press Ctrl+C
+kubectl get database.postgresql.cnpg.io -n storage --watch
+```
+
+The `postgres` application never prunes: removing something from `cluster.yaml` does not delete it from the cluster.
+
+### 8. Deploy the Main Application
+
+```bash
 kubectl apply -f prod/k8s/gitops/applications/app.yaml
 ```
 
@@ -253,7 +288,9 @@ Some components have hard dependencies. Bootstrap in this sequence:
 | 7 | cert-manager | `cert-manager` | `helm install` |
 | 8 | ClusterIssuers + CA Certificate | `cert-manager` / cluster-scoped | `kubectl apply` |
 | 9 | Ingress TLS Certificate | `istio-system` | `kubectl apply` |
-| 10 | GenStore (umbrella chart) | `default` | ArgoCD (`app.yaml`) |
+| 10 | CloudNativePG operator | `cnpg-system` | ArgoCD (`postgres.yaml`) |
+| 11 | PostgreSQL cluster | `storage` | ArgoCD (`postgres.yaml`) |
+| 12 | GenStore (umbrella chart) | `default` | ArgoCD (`app.yaml`) |
 
 > Istio CRDs must be installed before Istiod. cert-manager must be running before applying ClusterIssuers. The ingress certificate (`app-tls` Secret) must exist in `istio-system` before the Istio gateway starts, or it will fail to bind the TLS credential.
 
@@ -487,6 +524,7 @@ docker compose up -d
 | Auth Service | http://localhost:8081 |
 | Catalog Service | http://localhost:8000 |
 | RabbitMQ Management | http://localhost:15672 |
+| PostgreSQL | localhost:5432 |
 
 See [app-repository](../app-repository/) for service-specific development instructions.
 
@@ -505,6 +543,7 @@ See [app-repository](../app-repository/) for service-specific development instru
 | Secret Name | Namespace | Type | Created by | Purpose |
 |-------------|-----------|------|-----------|---------|
 | `dockerhub-secret` | `default` | `kubernetes.io/dockerconfigjson` | Manual (`kubectl`) | Pull images from Docker Hub |
+| `auth-service-db`, `catalog-service-db`, `inference-service-db` | `storage` and `default` | `kubernetes.io/basic-auth` | Manual (`kubectl`) | Each service's database user and password |
 | `github-repo` | `argocd` | Opaque (ArgoCD repo) | Manual (`kubectl`) | ArgoCD access to infra-repository |
 | `ecr-helm-repo` | `argocd` | Opaque (ArgoCD repo) | Manual (`kubectl`) | ArgoCD pull of Helm charts from ECR |
 | `local-ca-tls` | `cert-manager` | `kubernetes.io/tls` | cert-manager (automatic) | CA key pair used by the `local-ca` ClusterIssuer to sign leaf certificates |
@@ -519,6 +558,8 @@ If any credential is exposed:
 2. Generate a new token
 3. Update the Kubernetes secret: `kubectl create secret ... --dry-run=client -o yaml | kubectl apply -f -`
 4. Restart any pods that mount the secret if required
+
+For a database password, do step 3 in both the `storage` and `default` namespaces. The one in `storage` also changes it in PostgreSQL. Restart the service afterwards: `kubectl argo rollouts restart auth-service -n default`.
 
 ---
 
