@@ -32,7 +32,7 @@ frontend-service:
   trafficMode: virtualservice
   image:
     tag: "1.2.0"
-  replicaCount: 5
+  replicaCount: 1
   rollout:
     # "blueGreen" or "canary"
     strategy: "canary"
