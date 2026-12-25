@@ -1,0 +1,9 @@
+# Helm values for MetalLB, used by prod/k8s/gitops/platform/metallb.yaml.
+# The IP addresses are not set here but in config/address-pool.yaml.
+
+# Only layer 2 mode is used, so the BGP components (FRR) are not needed
+speaker:
+  frr:
+    enabled: false
+frrk8s:
+  enabled: false

@@ -1,5 +1,5 @@
 # PostgreSQL for the GenStore services, run by the CloudNativePG operator.
-# The operator and the Secrets must exist first, see "Install PostgreSQL" in the
+# The operator and the Secrets must exist first, see "Install MetalLB and PostgreSQL" in the
 # README. Services connect to postgres-rw.storage.svc.cluster.local:5432,
 # which follows the primary.
 apiVersion: postgresql.cnpg.io/v1

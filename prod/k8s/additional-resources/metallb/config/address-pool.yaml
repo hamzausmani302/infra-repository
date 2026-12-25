@@ -1,0 +1,27 @@
+# The IP addresses MetalLB gives to Services of type LoadBalancer.
+# They must be in the same network as the nodes and not used by anything else.
+# This range is from the end of the Docker network that kind uses (172.18.0.0/16):
+#   docker network inspect kind
+apiVersion: metallb.io/v1beta1
+kind: IPAddressPool
+metadata:
+  name: default-pool
+  namespace: metallb-system
+  annotations:
+    # After the MetalLB pods, whose webhook checks this resource
+    argocd.argoproj.io/sync-wave: "1"
+spec:
+  addresses:
+    - 172.18.255.200-172.18.255.250
+---
+# Announces the addresses above on the local network
+apiVersion: metallb.io/v1beta1
+kind: L2Advertisement
+metadata:
+  name: default-l2
+  namespace: metallb-system
+  annotations:
+    argocd.argoproj.io/sync-wave: "1"
+spec:
+  ipAddressPools:
+    - default-pool

@@ -45,6 +45,10 @@ infra-repository/
         ├── additional-resources/
         │   ├── clusterissuer.yaml      # cert-manager: selfsigned bootstrapper + local-ca CA + local-ca issuer
         │   ├── certificate.yaml        # cert-manager: TLS cert for Istio ingress → app-tls Secret
+        │   ├── metallb/
+        │   │   ├── values.yaml         # MetalLB Helm values
+        │   │   └── config/
+        │   │       └── address-pool.yaml  # IP range for LoadBalancer Services
         │   ├── postgres/
         │   │   └── cluster.yaml        # CloudNativePG: PostgreSQL cluster, roles and databases
         │   └── values/
@@ -53,6 +57,8 @@ infra-repository/
             ├── applications/
             │   ├── app.yaml            # Main ArgoCD Application (app-blue)
             │   └── postgres.yaml       # CloudNativePG operator and PostgreSQL cluster
+            ├── platform/
+            │   └── metallb.yaml        # MetalLB: external IPs for LoadBalancer Services
             ├── projects/
             │   └── project.yaml        # ArgoCD AppProject definition
             └── repositories/
@@ -198,10 +204,12 @@ aws ecr get-login-password --region us-east-1 \
       --password-stdin \
       168836624397.dkr.ecr.us-east-1.amazonaws.com
 
-# Create ArgoCD repository secret for ECR OCI
+# Create ArgoCD repository secret for ECR OCI. The name is required, and the URL
+# must not start with oci://, otherwise ArgoCD does not use the credentials.
 kubectl create secret generic ecr-helm-repo \
+  --from-literal=name=ecr-helm \
   --from-literal=type=helm \
-  --from-literal=url=oci://168836624397.dkr.ecr.us-east-1.amazonaws.com/helm \
+  --from-literal=url=168836624397.dkr.ecr.us-east-1.amazonaws.com/helm \
   --from-literal=enableOCI=true \
   --from-literal=username=AWS \
   --from-literal=password=$(aws ecr get-login-password --region us-east-1) \
@@ -246,13 +254,17 @@ kubectl apply -f prod/k8s/additional-resources/certificate.yaml
 
 See [TLS / Certificate Management](#tls--certificate-management) for a full explanation of the certificate chain.
 
-### 7. Install PostgreSQL
+### 7. Install MetalLB and PostgreSQL
 
 Requires the database password Secrets from step 4. ArgoCD reads the cluster definition from the `main` branch, so it must be pushed first.
 
 ```bash
 # Create the ArgoCD AppProject
 kubectl apply -f prod/k8s/gitops/projects/project.yaml
+
+# Only without a cloud load balancer: gives LoadBalancer Services an external IP.
+# Set the range for your network first: prod/k8s/additional-resources/metallb/config/address-pool.yaml
+kubectl apply -f prod/k8s/gitops/platform/metallb.yaml
 
 # Install the CloudNativePG operator, then the cluster with one database per service
 kubectl apply -f prod/k8s/gitops/applications/postgres.yaml
@@ -288,9 +300,10 @@ Some components have hard dependencies. Bootstrap in this sequence:
 | 7 | cert-manager | `cert-manager` | `helm install` |
 | 8 | ClusterIssuers + CA Certificate | `cert-manager` / cluster-scoped | `kubectl apply` |
 | 9 | Ingress TLS Certificate | `istio-system` | `kubectl apply` |
-| 10 | CloudNativePG operator | `cnpg-system` | ArgoCD (`postgres.yaml`) |
-| 11 | PostgreSQL cluster | `storage` | ArgoCD (`postgres.yaml`) |
-| 12 | GenStore (umbrella chart) | `default` | ArgoCD (`app.yaml`) |
+| 10 | MetalLB (no cloud load balancer) | `metallb-system` | ArgoCD (`platform/metallb.yaml`) |
+| 11 | CloudNativePG operator | `cnpg-system` | ArgoCD (`postgres.yaml`) |
+| 12 | PostgreSQL cluster | `storage` | ArgoCD (`postgres.yaml`) |
+| 13 | GenStore (umbrella chart) | `default` | ArgoCD (`app.yaml`) |
 
 > Istio CRDs must be installed before Istiod. cert-manager must be running before applying ClusterIssuers. The ingress certificate (`app-tls` Secret) must exist in `istio-system` before the Istio gateway starts, or it will fail to bind the TLS credential.
 
